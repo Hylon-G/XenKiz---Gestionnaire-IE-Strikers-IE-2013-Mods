@@ -1,0 +1,5 @@
+xenkiz-cle-privee.txt
+*.exe
+*.zip
+installer/app.exe
+config.json

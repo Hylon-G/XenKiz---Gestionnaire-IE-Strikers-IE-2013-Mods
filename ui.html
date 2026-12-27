@@ -1,0 +1,482 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Xenkiz</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230a0a0a'/%3E%3Cpath d='M19 3 7 18h7l-2 11 13-16h-8z' fill='%23ffd23f'/%3E%3C/svg%3E">
+<style>
+:root{--bg:#050505;--card:#101010;--card2:#1b1900;--line:#463d00;--txt:#fffbe6;--mute:#b0a878;--a:#ffd400;--b:#8a7200}
+body[data-game=s1]{--a:#ffe95c;--b:#a35f00}
+.who{display:flex;gap:12px;align-items:center}.av{width:48px;height:48px;flex:none;object-fit:cover;border:2px solid var(--a);display:grid;place-items:center;font-weight:900;color:var(--a)}
+.rank{margin-top:10px}.rank b{width:22px;color:var(--a)}.rank span:not(.av){flex:1}.rank .av{width:34px;height:34px}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font:15px/1.45 "Segoe UI",system-ui,sans-serif;background:var(--bg);color:var(--txt);min-height:100vh;user-select:none}
+.wrap{max-width:1060px;margin:0 auto;padding:22px 24px 40px}
+header{display:flex;align-items:center;gap:14px;margin-bottom:18px}
+header svg{width:42px;height:42px}
+h1{font-size:25px;font-weight:900;font-style:italic;letter-spacing:1px;line-height:1}
+h1 span{color:var(--a)}
+header small{color:var(--mute);display:block;font-size:12px;margin-top:4px}
+header .sp{flex:1}
+button,select{font:inherit;color:inherit;cursor:pointer}
+button{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:9px 15px;font-weight:600;transition:.15s}
+button:hover:not(:disabled){border-color:var(--a);transform:translateY(-1px)}
+button:disabled{opacity:.4;cursor:not-allowed}
+button:focus-visible,select:focus-visible,input:focus-visible+i{outline:2px solid var(--a);outline-offset:2px}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px}
+.tab{text-align:left;padding:14px 18px;border-radius:14px;border-width:2px}
+.tab b{display:block;font-size:17px;font-style:italic}
+.tab small{color:var(--mute);font-weight:500}
+.tab[aria-selected=true]{border-color:var(--a);background:linear-gradient(120deg,var(--card2),var(--card))}
+.hero{position:relative;overflow:hidden;border-radius:20px;padding:28px 30px;background:linear-gradient(115deg,var(--b) -25%,#151200 55%,#070707);border:1px solid var(--line)}
+.hero::after{content:"";position:absolute;right:-40px;top:-60px;width:330px;height:420px;background:var(--a);opacity:.13;clip-path:polygon(60% 0,10% 56%,42% 56%,30% 100%,92% 36%,56% 36%)}
+.hero h2{font-size:30px;font-style:italic;font-weight:900;text-transform:uppercase;line-height:1.1;max-width:720px}
+.hero p{color:#c3cbf2;margin:6px 0 20px;word-break:break-all}
+.play{display:flex;gap:14px;flex-wrap:wrap;position:relative;z-index:1}
+.go{background:var(--a);color:#10131f;border:0;font-size:19px;font-weight:900;font-style:italic;padding:15px 30px;box-shadow:0 8px 26px -8px var(--a)}
+.alt{background:#ffffff12;font-size:17px;padding:15px 26px}
+.steps{display:grid;gap:10px;margin-bottom:20px;position:relative;z-index:1}
+.step{display:flex;align-items:center;gap:12px;background:#0007;border-radius:12px;padding:10px 12px}
+.step i{font-style:normal;font-weight:900;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--a);color:#10131f;flex:none}
+.step.done i{background:#35d07f}
+.step span{flex:1}
+.bar{display:flex;align-items:center;gap:10px;margin:26px 0 12px;flex-wrap:wrap}
+.bar h3{flex:1;font-size:19px;font-style:italic}
+.mods{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:12px}
+.mod{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:15px;border-left:4px solid var(--line)}
+.mod.on{border-left-color:var(--a)}
+.mod .top{display:flex;gap:12px;align-items:flex-start}
+.mod h4{font-size:16px;word-break:break-word}
+.mod .top div{flex:1;min-width:0}
+.tag{display:inline-block;font-size:11px;font-weight:700;padding:2px 8px;border-radius:20px;background:var(--card2);color:var(--mute);margin:5px 5px 0 0}
+.sw{position:relative;flex:none;cursor:pointer}
+.sw input{position:absolute;opacity:0}
+.sw i{display:block;width:46px;height:26px;border-radius:20px;background:#3a3400;transition:.2s}
+.sw i::after{content:"";display:block;width:20px;height:20px;margin:3px;border-radius:50%;background:#fff;transition:.2s}
+.sw input:checked+i{background:var(--a)}
+.sw input:checked+i::after{transform:translateX(20px)}
+.opt{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:13px}
+.opt span{flex:1;color:var(--mute)}
+select{background:var(--card2);border:1px solid var(--line);border-radius:8px;padding:5px 8px;max-width:180px}
+.del{margin-top:10px;background:none;border:0;color:var(--mute);padding:2px 0;font-size:13px}
+.del:hover{color:#ff6b7a}
+.empty{grid-column:1/-1;border:2px dashed var(--line);border-radius:16px;padding:34px;text-align:center;color:var(--mute)}
+.empty b{display:block;color:var(--txt);font-size:17px;margin-bottom:4px}
+#drop{position:fixed;inset:12px;border:3px dashed var(--a);border-radius:20px;background:#050505ee;display:none;place-items:center;font-size:26px;font-weight:900;font-style:italic;z-index:20;pointer-events:none}
+#toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,200%);background:var(--card2);border:1px solid var(--a);border-radius:12px;padding:12px 20px;max-width:90vw;transition:.25s;z-index:30;visibility:hidden}
+#toast.show{transform:translate(-50%,0);visibility:visible}
+#toast.err{border-color:#ff5468}
+dialog{max-height:90vh;overflow:auto;margin:auto;background:var(--card);color:var(--txt);border:1px solid var(--line);border-radius:16px;padding:24px;width:min(560px,92vw)}
+dialog::backdrop{background:#000a}
+dialog h3{margin-bottom:14px}
+dialog ol{padding-left:20px;display:grid;gap:8px}
+.row{display:flex;gap:10px;align-items:center;margin-bottom:14px}
+.row div{flex:1;min-width:0}
+.row small{display:block;color:var(--mute);word-break:break-all}
+.end{display:flex;justify-content:flex-end;gap:10px;margin-top:18px}
+#pads,#gfx{margin-top:14px;align-items:start}#engine{margin-top:12px}#profiles{margin:0 0 12px}#profiles span{display:flex;gap:2px}
+.views{margin:20px 0 0}.views button.sel{border-color:var(--a);color:var(--a)}
+.views+#downloads{margin-top:12px}
+.dl{display:flex;gap:12px;align-items:center;background:var(--card2);border-radius:12px;padding:10px 14px;margin-bottom:8px}
+.dl span{flex:1;min-width:0;word-break:break-all}.dl small{color:var(--mute)}
+#oCode{font:900 26px/1 "Segoe UI",system-ui,sans-serif;letter-spacing:8px;width:100%;min-width:0;color:inherit;background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:10px 14px}
+#oBig{font-size:54px;font-weight:900;font-style:italic;letter-spacing:10px;color:var(--a);user-select:text}
+#oRoom .play{margin:8px 0}
+#oVideo{width:100%;max-height:75vh;background:#000;border-radius:12px;margin:8px 0}
+[hidden]{display:none!important}
+input[type=search]{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:9px 12px}
+.note{color:var(--mute);margin-bottom:12px}
+.shop{display:flex;flex-direction:column;gap:10px}
+.shop img{width:100%;height:130px;object-fit:cover;border-radius:9px}
+.shop p,#detail p{color:var(--mute);font-size:13px}
+.shop button{margin-top:auto}
+#detail{display:grid;gap:12px;user-select:text;word-break:break-word}
+#detail img{max-width:100%;max-height:220px;border-radius:10px}
+#detail button{text-align:left}
+@media(max-width:640px){.tabs{grid-template-columns:1fr}.hero h2{font-size:23px}}
+</style>
+</head>
+<body data-game="s13">
+<div class="wrap">
+  <header>
+    <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#101010"/><path d="M19 3 7 18h7l-2 11 13-16h-8z" fill="var(--a)"/></svg>
+    <div><h1><span>XENKIZ</span></h1><small>Joue avec ou sans mods, en un clic</small></div>
+    <div class="sp"></div>
+    <button id="bUser" hidden></button>
+    <button id="bUpdate" hidden></button>
+    <button id="bSet">⚙ Réglages</button>
+    <button id="bHelp">? Aide</button>
+  </header>
+  <nav class="tabs" id="tabs" role="tablist"></nav>
+  <section class="hero" id="hero"></section>
+  <div class="mod on" id="engine" hidden></div>
+  <div class="bar views">
+    <button data-view="mine">Mes mods</button>
+    <button data-view="shop">🛒 Boutique</button>
+    <button data-view="online">⚡ 1v1 en ligne</button>
+    <button data-view="pads">🎮 Manettes</button>
+    <button data-view="gfx">🖥 Graphismes</button>
+    <button data-view="profile">👤 Profil</button>
+    <button data-view="admin">🔒 Admin</button>
+  </div>
+  <div id="downloads"></div>
+  <section id="mine">
+    <div class="bar">
+      <h3 id="modsTitle">Mes mods</h3>
+      <button data-pick="zip">＋ Ajouter un fichier</button>
+      <button data-pick="folder">＋ Ajouter un dossier</button>
+    </div>
+    <div class="bar" id="profiles"></div>
+    <div class="mods" id="mods"></div>
+  </section>
+  <section id="pads" class="mods" hidden></section>
+  <section id="gfx" class="mods" hidden></section>
+  <section id="profile" class="mods" hidden></section>
+  <section id="admin" class="mods" hidden></section>
+  <section id="online" hidden>
+    <div class="bar"><h3 id="onlineTitle">1v1 en ligne</h3></div>
+    <div class="mods" id="onlineHome">
+      <article class="mod">
+        <h4>Héberger la partie</h4>
+        <p class="note">Le jeu tourne sur ton PC. Ton ami voit et entend ton écran, et joue en joueur 2.</p>
+        <label class="opt"><span>Manette du joueur 2 dans le jeu</span><select id="oKind">
+          <option value="classic">Manette classique</option><option value="nunchuk">Wiimote + Nunchuk</option><option value="wiimote">Wiimote seule</option></select></label>
+        <p><button id="oHost">Créer un code</button></p>
+      </article>
+      <article class="mod">
+        <h4>Rejoindre un ami</h4>
+        <p class="note">Tape son code à 5 chiffres. Pas besoin d'avoir le jeu, moteur ni les mods.</p>
+        <form id="oJoin" class="opt"><input id="oCode" inputmode="numeric" autocomplete="off" maxlength="5" pattern="[0-9]{5}" placeholder="00000" aria-label="Code à 5 chiffres" required><button>Rejoindre</button></form>
+      </article>
+    </div>
+    <div class="mod on" id="oRoom" hidden>
+      <div id="oBig"></div>
+      <p class="note" id="oStatus" role="status"></p>
+      <p class="note" id="oCheck" role="status"></p>
+      <div class="play">
+        <button id="oAccept" class="go" hidden>✓ Accepter le joueur</button>
+        <button id="oModded" class="go" hidden>▶ LANCER AVEC LES MODS</button>
+        <button id="oVanilla" class="alt" hidden>▶ Lancer sans mod</button>
+        <button id="oFull" hidden>⛶ Plein écran</button>
+        <button id="oQuit">Quitter la partie</button>
+      </div>
+      <video id="oVideo" autoplay playsinline hidden></video>
+      <p class="note" id="oKeys" hidden>Manette (recommandée) ou clavier : ZQSD / WASD = stick · flèches = croix · J = bas · K = droite · U = gauche · I = haut · O / P = gâchettes L / R · N / M = ZL / ZR · Entrée = + · Retour = −</p>
+    </div>
+  </section>
+  <section id="shop" hidden>
+    <div class="bar">
+      <h3>Tous les mods</h3>
+      <input id="search" type="search" placeholder="Rechercher un mod…" aria-label="Rechercher un mod">
+      <button data-reload>↻ Actualiser</button>
+    </div>
+    <p id="shopJob" class="note" role="status"></p>
+    <p id="shopNote" class="note" role="status"></p>
+    <div class="mods" id="shopList"></div>
+  </section>
+</div>
+<div id="drop">Lâche ton .zip ici</div>
+<div id="toast" role="status"></div>
+
+<dialog id="dMod">
+  <div id="detail"></div>
+  <form method="dialog" class="end"><button>Fermer</button></form>
+</dialog>
+<dialog id="dSet">
+  <h3>Réglages</h3>
+  <div id="introSettings"></div>
+  <div id="settings"></div>
+  <form method="dialog" class="end"><button>Fermer</button></form>
+</dialog>
+<dialog id="dHelp">
+  <h3>Comment ça marche</h3>
+  <ol>
+    <li>Installe le <b>moteur de jeu</b> en un clic (une seule fois).</li>
+    <li>Choisis le fichier de chaque jeu (.iso, .wbfs, .rvz).</li>
+    <li>Ajoute tes mods dans l'onglet du bon jeu. Tu peux glisser un .zip dans la fenêtre.</li>
+    <li>Pour un 1v1 à distance, ouvre <b>1v1 en ligne</b> : l'un crée un code, l'autre le tape.</li>
+    <li>Active ceux que tu veux, puis <b>Jouer avec les mods</b>. Le bouton <b>sans mod</b> lance le jeu d'origine.</li>
+  </ol>
+  <form method="dialog" class="end"><button>Compris</button></form>
+</dialog>
+<dialog id="dDel">
+  <h3>Supprimer ce mod ?</h3>
+  <p id="delName"></p>
+  <form method="dialog" class="end"><button value="no">Annuler</button><button value="yes">Supprimer</button></form>
+</dialog>
+
+<script>
+const token = new URLSearchParams(location.search).get('t') || '';
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let st = null, game = 's13', busy = false, view = 'mine';
+try { game = localStorage.getItem('game') || game; } catch {}
+
+async function call(path, opts = {}) {
+  opts.headers = {'X-Token': token};
+  try {
+    const r = await fetch('/api/' + path, opts);
+    if (!r.ok) throw 0;
+    st = await r.json();
+    render();
+    if (st.error) toast(st.error, true); else if (st.message) toast(st.message);
+  } catch { toast('Xenkiz ne répond plus. Ferme la fenêtre et relance-le.', true); }
+}
+const act = (name, body = {}) => call(name, {method: 'POST', body: JSON.stringify(body)});
+
+let timer;
+function toast(msg, err) {
+  const t = $('#toast');
+  t.textContent = err ? '⚠ ' + msg[0].toUpperCase() + msg.slice(1) : msg;
+  t.className = 'show' + (err ? ' err' : '');
+  clearTimeout(timer);
+  timer = setTimeout(() => t.className = '', err ? 7000 : 4000);
+}
+
+function render() {
+  if (!st) return;
+  document.body.dataset.game = game;
+  const g = st.games[game];
+  const mods = st.mods.filter(m => m.game === game);
+  const on = mods.filter(m => m.enabled).length;
+  const ready = st.dolphinOk && g.ok;
+
+  $('#tabs').innerHTML = ['s1','s13'].map(k => {
+    const x = st.games[k], n = st.mods.filter(m => m.game === k).length;
+    return `<button class="tab" role="tab" data-tab="${k}" aria-selected="${k === game}"><b>${k === 's1' ? 'STRIKERS' : 'GO STRIKERS 2013'}</b><small>${x.ok ? '● Prêt' : '○ Jeu à choisir'} · ${n} mod${n > 1 ? 's' : ''}</small></button>`;
+  }).join('');
+
+  const steps = ready ? '' : `<div class="steps">
+    <div class="step ${st.dolphinOk ? 'done' : ''}"><i>${st.dolphinOk ? '✓' : '1'}</i><span>Moteur de jeu</span><button data-pick="dolphin">${st.dolphinOk ? 'Changer' : 'J’ai déjà le moteur'}</button></div>
+    <div class="step ${g.ok ? 'done' : ''}"><i>${g.ok ? '✓' : '2'}</i><span>Choisis le fichier du jeu</span><button data-pick="game">${g.ok ? 'Changer' : 'Choisir le jeu'}</button></div></div>`;
+  $('#hero').innerHTML = `<h2>${esc(g.title)}</h2>
+    <p id="stats"></p><p>${g.ok ? esc(g.file.split(/[\\/]/).pop()) + (g.id ? ' · ' + esc(g.id) : '') : 'Encore un petit réglage avant de jouer.'}</p>${steps}
+    <div class="play">
+      <button class="go" data-play="1" ${ready && on && !busy ? '' : 'disabled'}>▶ JOUER AVEC LES MODS (${on})</button>
+      <button class="alt" data-play="0" ${ready && !busy ? '' : 'disabled'}>▶ Jouer sans mod</button>
+    </div>`;
+
+  $('#modsTitle').textContent = `Mes mods · ${on} activé${on > 1 ? 's' : ''}`;
+  $('#mods').innerHTML = mods.length ? mods.map(m => {
+    const opts = (m.patches || []).flatMap((p, i) => p.options.map((o, j) =>
+      `<label class="opt"><span>${esc(o.name)}</span><select data-opt="${i},${j}" data-name="${esc(m.name)}">
+        <option value="0">Désactivé</option>${o.choices.map((c, n) => `<option value="${n + 1}" ${o.choice === n + 1 ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></label>`)).join('');
+    return `<article class="mod ${m.enabled ? 'on' : ''}">
+      <div class="top"><div><h4>${esc(m.name)}</h4>${m.patches ? '<span class="tag">RIIVOLUTION</span>' : ''}${m.textures ? '<span class="tag">TEXTURES</span>' : ''}${m.iso ? '<span class="tag">IMAGE MODDÉE</span>' : ''}</div>
+      <label class="sw" title="Activer ou désactiver"><input type="checkbox" data-toggle="${esc(m.name)}" ${m.enabled ? 'checked' : ''}><i></i></label></div>
+      ${m.enabled ? opts : ''}<button class="del" data-del="${esc(m.name)}">🗑 Supprimer</button></article>`;
+  }).join('') : '<div class="empty"><b>Aucun mod pour ce jeu</b>Glisse un .zip dans la fenêtre ou utilise les boutons « Ajouter ».</div>';
+
+  document.querySelectorAll('[data-view]').forEach(b => b.classList.toggle('sel', b.dataset.view === view));
+  $('#mine').hidden = view !== 'mine';
+  $('#shop').hidden = view !== 'shop';
+  $('#online').hidden = view !== 'online';
+  window.renderOnline?.();
+  window.renderExtra?.();
+  window.renderAdmin?.();
+  window.renderAuth?.();
+  window.renderProfile?.();
+  renderShop();
+  renderDownloads();
+
+  $('#settings').innerHTML = `
+    <div class="row"><div>Dolphin.exe<small>${esc(st.dolphin || 'non choisi')}</small></div><button data-pick="dolphin">Changer</button></div>
+    ${['s1','s13'].map(k => `<div class="row"><div>${esc(st.games[k].title)}<small>${esc(st.games[k].file || 'non choisi')}</small></div><button data-pick="game" data-game-key="${k}">Changer</button></div>`).join('')}
+    <div class="row"><div>Dossier utilisateur Dolphin (${st.userDirForced ? 'choisi à la main' : 'automatique'})<small>${esc(st.userDir || 'introuvable')}</small></div>
+    ${st.userDirForced ? '<button data-auto>Auto</button>' : ''}<button data-pick="userdir">Changer</button></div>
+    <h3>Fichiers des intros</h3>
+    ${[['img-s13','Image GO Strikers'],['img-s1','Image Strikers'],['son-s13','Son GO Strikers'],['son-s1','Son Strikers'],['musique','Musique d’ouverture']].map(([k,l]) => `<div class="row"><div>${l}</div><button data-pick="${k}">Choisir</button></div>`).join('')}`;
+}
+
+document.addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  const d = b.dataset;
+  if (d.tab) { game = d.tab; try { localStorage.setItem('game', game); } catch {} render(); if (view === 'shop') loadShop(); }
+  else if (d.view) { view = d.view; render(); if (view === 'shop') loadShop(); }
+  else if (d.reload !== undefined) loadShop(true);
+  else if (d.gb) installBanana({id: +d.gb}, d.title);
+  else if (d.mod) openMod(d.mod, d.title);
+  else if (d.get) { if (/gamebanana\.com\/mods\/\d+/.test(d.get)) installBanana({url: d.get}, d.title); else install(d.get, d.title); }
+  else if (d.url) { $('#dMod').close(); act('open', {url: d.url}); }
+  else if (d.install) { toast('Installation de ' + d.install + '… (patiente pour les gros fichiers)'); act('install', {file: d.install, game}); }
+  else if (d.pick) act('pick', {what: d.pick, game: d.gameKey || game});
+  else if (d.play !== undefined) {
+    busy = true; render();
+    act('play', {game, mods: d.play === '1'}).finally(() => setTimeout(() => { busy = false; render(); }, 3000));
+  }
+  else if (d.del !== undefined) {
+    const dlg = $('#dDel');
+    $('#delName').textContent = d.del;
+    dlg.returnValue = 'no';
+    dlg.onclose = () => dlg.returnValue === 'yes' && act('delete', {name: d.del});
+    dlg.showModal();
+  }
+  else if (d.auto !== undefined) act('autodir');
+  else if (b.id === 'bSet') $('#dSet').showModal();
+  else if (b.id === 'bHelp') $('#dHelp').showModal();
+});
+
+document.addEventListener('change', e => {
+  const d = e.target.dataset;
+  if (d.toggle !== undefined) act('toggle', {name: d.toggle});
+  if (d.opt) {
+    const [patch, opt] = d.opt.split(',').map(Number);
+    act('option', {name: d.name, patch, opt, choice: Number(e.target.value)});
+  }
+});
+
+let depth = 0;
+const files = e => e.dataTransfer && [...e.dataTransfer.types].includes('Files');
+addEventListener('dragenter', e => { if (files(e)) { e.preventDefault(); depth++; $('#drop').style.display = 'grid'; } });
+addEventListener('dragover', e => e.preventDefault());
+addEventListener('dragleave', e => { if (files(e) && --depth <= 0) $('#drop').style.display = 'none'; });
+addEventListener('drop', async e => {
+  e.preventDefault(); depth = 0; $('#drop').style.display = 'none';
+  for (const f of e.dataTransfer.files) {
+    toast('Ajout de ' + f.name + '…');
+    await call(`upload?game=${game}&name=${encodeURIComponent(f.name)}`, {method: 'PUT', body: f});
+  }
+});
+
+// ---------- Boutique ----------
+// Fiches connues, affichées si la liste du site ne peut pas être lue.
+const known = {s13: [
+  {slug: 'strikers-2013-patch-francais', title: 'Strikers 2013 Patch Français', text: 'Traduction française du jeu.'},
+  {slug: 'xtreme-2013', title: 'Xtreme 2013', text: 'Mod qui complète le jeu avec du contenu inutilisé.'},
+  {slug: 'strikers-2013-espanol', title: 'Strikers 2013 Español', text: 'Traduction espagnole.'},
+  {slug: 'strikers-2013-in-italiano', title: 'Strikers 2013 in Italiano', text: 'Traduction italienne.'}], s1: []};
+const shop = {};
+let downloads = [];
+
+async function post(path, body) {
+  const r = await fetch('/api/' + path, {method: 'POST', headers: {'X-Token': token}, body: JSON.stringify(body || {})});
+  if (!r.ok) throw new Error('refusé');
+  return r.json();
+}
+// Le HTML du site est analysé sans jamais être exécuté.
+const parse = html => new DOMParser().parseFromString(html, 'text/html');
+const clean = e => (e?.textContent || '').replace(/\s+/g, ' ').trim();
+const absolute = (link, base) => { try { const u = new URL(link, base); return u.protocol === 'https:' ? u.href : ''; } catch { return ''; } };
+
+function readList(html, base) {
+  const found = new Map();
+  for (const a of parse(html).querySelectorAll('a[href*="mod.html?"]')) {
+    const slug = new URL(a.getAttribute('href'), base).searchParams.get('slug');
+    if (!slug || !/^[A-Za-z0-9_-]+$/.test(slug) || found.has(slug)) continue;
+    let card = a.closest('article,li,[class*=card]') || a;
+    if (card.querySelectorAll('a[href*="mod.html?"]').length > 2) card = a;
+    const title = clean(card.querySelector('h1,h2,h3,h4,[class*=title]')) || clean(a) || slug.replace(/-/g, ' ');
+    const img = card.querySelector('img[src]');
+    found.set(slug, {slug, title, text: clean(card.querySelector('p')).slice(0, 140), img: img ? absolute(img.getAttribute('src'), base) : ''});
+  }
+  return [...found.values()];
+}
+
+// Deux sources : GameBanana (fichiers directs) et la bibliothèque inazuma-eleven.fr.
+async function loadShop(force) {
+  const g = game;
+  if (shop[g] && !force) return;
+  const s = shop[g] = {banana: [], site: known[g], loading: 2, errors: []};
+  renderShop();
+  const done = () => { s.loading--; renderShop(); };
+  post('catalog', {game: g}).then(r => {
+    if (r.error) s.errors.push('GameBanana : ' + r.error); else s.banana = r.mods;
+  }).catch(() => s.errors.push('GameBanana : Xenkiz ne répond plus.')).finally(done);
+  post('page', {game: g}).then(r => {
+    if (r.error) return s.errors.push('inazuma-eleven.fr : ' + r.error);
+    const items = readList(r.html, r.url);
+    if (items.length) s.site = items; else s.errors.push('inazuma-eleven.fr : liste illisible.');
+  }).catch(() => s.errors.push('inazuma-eleven.fr : Xenkiz ne répond plus.')).finally(done);
+}
+
+function renderShop() {
+  if (view !== 'shop' || !st) return;
+  $('#shopJob').textContent = st.job.busy ? '⏳ ' + st.job.step : st.job.error ? '⚠ ' + st.job.error : st.job.step ? '✓ ' + st.job.step : '';
+  const s = shop[game];
+  if (!s) return;
+  const q = $('#search').value.toLowerCase();
+  const all = [...s.banana.map(m => ({...m, title: m.name, text: m.author ? 'par ' + m.author : '', source: 'GameBanana' + (game === 's1' ? ' · pour Strikers 2012 Xtreme' : '')})),
+    ...s.site.map(m => ({...m, source: 'inazuma-eleven.fr'}))];
+  const items = all.filter(m => (m.title + ' ' + m.text).toLowerCase().includes(q));
+  $('#shopNote').textContent = [s.loading ? 'Chargement… (jusqu’à 30 secondes)' : all.length + ' mods trouvés.', ...s.errors].join(' ');
+  const html = items.length ? items.map(m => `<article class="mod shop">
+    ${m.img ? `<img src="${esc(m.img)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : ''}<h4>${esc(m.title)}</h4><p>${esc(m.text)}</p><p>${esc(m.source)}</p>
+    <button ${m.id ? `data-gb="${m.id}"` : `data-mod="${esc(m.slug)}"`} data-title="${esc(m.title)}" ${st.job.busy ? 'disabled' : ''}>⬇ Installer</button></article>`).join('')
+    : '<div class="empty"><b>Aucun mod à afficher</b></div>';
+  if (html !== renderShop.last) $('#shopList').innerHTML = renderShop.last = html;
+}
+
+const install = (url, title) => { $('#dMod').close(); act('get-mod', {game, url, title}); };
+function choose(title, content) {
+  $('#detail').innerHTML = `<h3>${esc(title)}</h3>${content}`;
+  if (!$('#dMod').open) $('#dMod').showModal();
+}
+const fileButtons = (files, title) => files.map(f => `<button data-get="${esc(f.url)}" data-title="${esc(title)}">⬇ ${esc(f.name)} <small>(${Math.max(1, Math.round(f.size / 1048576))} Mo)</small></button>`).join('');
+
+// Un seul fichier : installé tout de suite. Plusieurs : on laisse choisir.
+async function installBanana(query, title) {
+  let r;
+  try { r = await post('files', query); } catch { r = {error: 'Xenkiz ne répond plus.'}; }
+  if (r.error) return toast(r.error, true);
+  if (r.files.length === 1) return install(r.files[0].url, title);
+  choose(title, '<p>Plusieurs fichiers : choisis lequel installer (le plus récent est en premier).</p>' + fileButtons(r.files, title));
+}
+
+async function openMod(slug, title) {
+  toast('Recherche du fichier…');
+  let r;
+  try { r = await post('page', {slug}); } catch { r = {error: 'Xenkiz ne répond plus.', url: ''}; }
+  const doc = parse(r.html || '');
+  const links = new Map();
+  for (const a of doc.querySelectorAll('a[href]')) {
+    const href = absolute(a.getAttribute('href'), r.url);
+    if (!href) continue;
+    const host = new URL(href).hostname, label = clean(a);
+    const isFile = /drive\.google|mega\.|mediafire|dropbox|github\.com|gamebanana|pixeldrain|1fichier|\.(zip|rar|7z)($|\?)/i.test(href);
+    if (!host.endsWith('inazuma-eleven.fr') && (isFile || /download|télécharg/i.test(label))) links.set(href, {label: label || host, host});
+  }
+  if (links.size === 1) {
+    const [[href, l]] = links;
+    if (/gamebanana\.com\/mods\/\d+/.test(href)) return installBanana({url: href}, title);
+    if (!/mega\.|1fichier/.test(l.host)) return install(href, title);
+  }
+  choose(title, `${[...links].map(([href, l]) => /mega\.|1fichier/.test(l.host)
+      ? `<button data-url="${esc(href)}">Ouvrir ${esc(l.host)} dans le navigateur (pas d’installation directe)</button>`
+      : `<button data-get="${esc(href)}" data-title="${esc(title)}">⬇ ${esc(l.label)} <small>(${esc(l.host)})</small></button>`).join('')}
+    ${links.size ? '' : `<p>⚠ ${esc(r.error || 'Aucun lien de téléchargement trouvé.')}</p>`}
+    ${r.url ? `<button data-url="${esc(r.url)}">Ouvrir la fiche dans le navigateur</button>` : ''}`);
+}
+
+// Suivi de l'installation en cours.
+setInterval(() => st?.job.busy && call('state'), 1000);
+
+// ---------- Téléchargements ----------
+function renderDownloads() {
+  $('#downloads').innerHTML = view === 'shop' ? downloads.map(f => {
+    const archive = /\.(rar|7z)$/i.test(f.name);
+    return `<div class="dl"><span>📦 ${esc(f.name)} <small>${Math.max(1, Math.round(f.size / 1048576))} Mo</small></span>
+      ${archive ? '<small>Extrais-le, puis « Ajouter un dossier »</small>' : `<button data-install="${esc(f.name)}">Installer</button>`}</div>`;
+  }).join('') : '';
+}
+setInterval(async () => {
+  if (view !== 'shop') return;
+  try {
+    const list = await post('downloads');
+    if (JSON.stringify(list) !== JSON.stringify(downloads)) { downloads = list; renderDownloads(); }
+  } catch {}
+}, 3000);
+$('#search').addEventListener('input', renderShop);
+
+new EventSource('/api/alive?t=' + token);
+call('state');
+</script>
+<script src="/online.js"></script>
+<script src="/extra.js"></script>
+<script src="/admin.js"></script>
+<script src="/auth.js"></script>
+<script src="/profile.js"></script>
+<script src="/intro.js"></script>
+</body>
+</html>
