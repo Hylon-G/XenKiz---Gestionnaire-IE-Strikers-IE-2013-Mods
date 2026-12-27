@@ -1,0 +1,14 @@
+#XENKIZ-NOTES
+## 2.2
+- Nouveau bouton « Mise à jour » toujours visible en haut de Xenkiz
+- Écran de mise à jour inédit avec éclairs noirs et jaunes
+- Barre de chargement en forme d'éclair avec le pourcentage réel
+- Liste des nouveautés avant et après l'installation
+- Numéro de version affiché en haut (ancienne → nouvelle)
+- Bouton « Relancer Xenkiz » une fois la mise à jour installée
+## 2.1
+- Comptes joueurs et mode admin
+- Profils de mods
+- Sauvegardes séparées par compte
+- Mises à jour signées
+#XENKIZ-FIN
