@@ -9,7 +9,7 @@ import (
 	"time"
 )
 
-const appVersion = "2.2"
+const appVersion = "2.3"
 
 type Graphics struct {
 	Custom     bool   `json:"custom"` // faux : on ne touche pas aux réglages de Dolphin

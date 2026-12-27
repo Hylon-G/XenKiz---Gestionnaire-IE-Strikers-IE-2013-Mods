@@ -44,6 +44,9 @@ var profileJS []byte
 //go:embed maj.js
 var majJS []byte
 
+//go:embed plus.js
+var plusJS []byte
+
 // Service public de mise en relation (PeerJS) et serveur STUN pour le 1v1 en ligne.
 var (
 	signalURL = "wss://0.peerjs.com/peerjs"
@@ -91,6 +94,14 @@ type request struct {
 	Accept   bool     `json:"accept"`
 	Codes    []string `json:"codes"`
 
+	Names    []string `json:"names"`
+	Round    int      `json:"round"`
+	Index    int      `json:"index"`
+	Opponent string   `json:"opponent"`
+	Level    int      `json:"level"`
+	Thunder  bool     `json:"thunder"`
+	Replace  string   `json:"replace"`
+
 	Graphics *Graphics `json:"graphics"`
 	Controls *Controls `json:"controls"`
 	Intro    *Intro    `json:"intro"`
@@ -110,7 +121,10 @@ func (s *server) state() map[string]any {
 	if intro == nil {
 		intro = defaultIntro()
 	}
+	matches, streak, best := s.m.history(s.user)
 	return map[string]any{
+		"tournament": s.m.Tournament, "matches": matches, "streak": streak, "best": best,
+		"achievements": s.m.achievements(s.user), "ambiance": s.m.ambiance(),
 		"admin": s.adminState(), "user": s.user, "players": s.players(), "updateURL": s.updateLink(),
 		"job": s.job(), "version": strings.Split(versionMarker, ":")[1], "engine": s.status(), "layouts": layouts, "intro": intro,
 		"graphics": s.m.Graphics, "controls": s.m.Controls, "profiles": s.m.Profiles, "stats": s.m.Stats,
@@ -170,6 +184,11 @@ func (s *server) handler() http.Handler {
 		w.Header().Set("Content-Type", "text/javascript; charset=utf-8")
 		w.Header().Set("Cache-Control", "no-store")
 		w.Write(majJS)
+	})
+	mux.HandleFunc("GET /plus.js", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/javascript; charset=utf-8")
+		w.Header().Set("Cache-Control", "no-store")
+		w.Write(plusJS)
 	})
 	mux.HandleFunc("GET /profile.js", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/javascript; charset=utf-8")
@@ -266,6 +285,12 @@ func (s *server) action(w http.ResponseWriter, r *http.Request) {
 	case "update-restart":
 		s.restart(w)
 		return
+	case "tools":
+		s.tools(w, q)
+		return
+	case "mod-updates":
+		s.modUpdates(w, q)
+		return
 	case "page": // boutique : peut durer, donc sans bloquer le reste
 		s.page(w, q)
 		return
@@ -353,7 +378,7 @@ func (s *server) action(w http.ResponseWriter, r *http.Request) {
 	case "avatar":
 		err = s.m.SetAvatar(s.user, q.File)
 	case "result":
-		err = s.m.AddResult(s.user, q.What)
+		err = s.m.record(s.user, q.What, q.Opponent)
 	case "update-url":
 		switch {
 		case !s.admin:
@@ -410,6 +435,11 @@ func (s *server) action(w http.ResponseWriter, r *http.Request) {
 		if err = s.m.useSave(s.m.playedID(q.Game, q.Mods), s.user); err != nil {
 			break
 		}
+		if q.Mods {
+			if err = s.m.safety(s.m.playedID(q.Game, true), s.user); err != nil {
+				break
+			}
+		}
 		var args []string
 		if args, err = s.m.launchArgs(q.Game, q.Mods); err == nil {
 			if s.m.cheatsOn(q.Game) {
@@ -430,7 +460,7 @@ func (s *server) action(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 	case "get-mod":
-		err = s.startModInstall(q.Game, q.URL, q.Title, "")
+		err = s.startModInstall(q.Game, q.URL, q.Title, "", origin{q.ID, q.Replace})
 	case "engine":
 		s.startInstall()
 	case "prefs":
@@ -462,8 +492,11 @@ func (s *server) action(w http.ResponseWriter, r *http.Request) {
 		s.m.removeProfile(q.Game, q.Name)
 		err = s.m.Save()
 	default:
-		http.NotFound(w, r)
-		return
+		var known bool
+		if msg, err, known = s.plus(action, q); !known {
+			http.NotFound(w, r)
+			return
+		}
 	}
 	s.reply(w, msg, err)
 }
@@ -629,6 +662,11 @@ func (s *server) playOnline(game string, mods bool, kind string) (string, error)
 		return "", err
 	}
 	user := s.user
+	if mods {
+		if err := s.m.safety(s.m.playedID(game, true), user); err != nil {
+			return "", err
+		}
+	}
 	args, err := s.m.launchArgs(game, mods)
 	if err != nil {
 		return "", err

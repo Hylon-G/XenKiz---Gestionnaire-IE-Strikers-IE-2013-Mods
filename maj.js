@@ -159,7 +159,7 @@
     } catch { phase = 'error'; problem = 'Xenkiz ne répond plus.'; }
     clearInterval(timer);
     draw();
-    if (phase === 'done') flash = 1;
+    if (phase === 'done' && st?.ambiance?.level !== 0) flash = 1;
   }
 
   async function restart() {
@@ -189,7 +189,8 @@
   function storm() {
     if (!dlg.open) return;
     const w = canvas.width = innerWidth, h = canvas.height = innerHeight;
-    if (!calm.matches && Math.random() < (phase === 'installing' ? .09 : .025)) {
+    const level = st?.ambiance?.level ?? 1;
+    if (!calm.matches && level && Math.random() < level * level * (phase === 'installing' ? .09 : .025)) {
       const side = Math.random() < .5 ? Math.random() * .2 : .8 + Math.random() * .2;
       bolts.push(...branch(w * side, -20, (.5 - side) * .6, h / 24, 6));
       flash = Math.max(flash, .35);
@@ -211,7 +212,7 @@
   button.onclick = () => {
     dlg.showModal();
     cancelAnimationFrame(frame);
-    bolts = []; flash = calm.matches ? 0 : 1;
+    bolts = []; flash = calm.matches || st?.ambiance?.level === 0 ? 0 : 1;
     storm();
     draw();
     check();

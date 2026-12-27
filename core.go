@@ -50,6 +50,9 @@ type Mod struct {
 	Enabled   bool     `json:"enabled"`
 	Installed []string `json:"installed,omitempty"`
 	Roots     []string `json:"roots,omitempty"`
+	// Origine GameBanana, pour signaler les nouvelles versions.
+	Banana   int   `json:"banana,omitempty"`
+	FileDate int64 `json:"fileDate,omitempty"`
 }
 
 type Config struct {
@@ -68,6 +71,9 @@ type Config struct {
 	Players    []*Player         `json:"players,omitempty"`
 	SaveOwner  map[string]string `json:"saveOwner,omitempty"` // qui a sa partie en place
 	UpdateURL  string            `json:"updateUrl,omitempty"`
+	Tournament *Tournament       `json:"tournament,omitempty"`
+	Matches    []Match           `json:"matches,omitempty"`
+	Ambiance   *Ambiance         `json:"ambiance,omitempty"`
 	// Ancien champ de la version 1.
 	OldDir string `json:"dolphinDir,omitempty"`
 }

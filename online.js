@@ -59,6 +59,7 @@
     clearInterval(r.timer);
     clearInterval(r.pinger);
     q('#oCheck').textContent = '';
+    window.chatClose();
     if (r.other) r.sig?.send('LEAVE', r.other, {});
     r.sig?.close();
     r.channel?.close();
@@ -132,6 +133,7 @@
     r.pc?.close();
     r.pc = r.channel = r.other = null;
     r.queue = [];
+    window.chatClose();
     q('#oAccept').hidden = true;
     post('online-stop').catch(() => {});
     status('Ton ami est parti. Il peut revenir avec le même code.');
@@ -152,6 +154,7 @@
       status('Joueur 2 connecté ! Lance le jeu, puis faites entrer le joueur 2 dans les menus.');
       r.channel.send(JSON.stringify({hello: st.version}));
       q('#oCheck').textContent = '';
+      window.chatOpen(m => r.channel?.readyState === 'open' && r.channel.send(JSON.stringify(m)));
     };
     r.channel.onclose = () => room === r && r.other === other && release(r);
     r.channel.onmessage = e => {
@@ -160,6 +163,7 @@
         const p = JSON.parse(e.data);
         if (p.ping !== undefined) return r.channel.send(JSON.stringify({pong: p.ping}));
         if (p.hello !== undefined) return versions(p.hello);
+        if (p.chat !== undefined || p.react !== undefined) return window.chatReceive(p);
         r.queue.push({b: p.b >>> 0, lx: +p.lx || 0, ly: +p.ly || 0, rx: +p.rx || 0, ry: +p.ry || 0});
       } catch { return; }
       if (r.queue.length > 30) r.queue.splice(0, r.queue.length - 30);
@@ -231,11 +235,16 @@
         };
         pc.ondatachannel = e => {
           r.channel = e.channel;
-          r.channel.onopen = () => { status('Connecté : tu es le joueur 2.'); play(r); };
+          r.channel.onopen = () => {
+            status('Connecté : tu es le joueur 2.');
+            window.chatOpen(m => r.channel?.readyState === 'open' && r.channel.send(JSON.stringify(m)));
+            play(r);
+          };
           r.channel.onclose = () => room === r && leave('L’hôte a quitté la partie.');
           r.channel.onmessage = m => {
             let p;
             try { p = JSON.parse(m.data); } catch { return; }
+            if (p.chat !== undefined || p.react !== undefined) return window.chatReceive(p);
             if (p.hello !== undefined) {
               versions(p.hello);
               r.channel.send(JSON.stringify({hello: st.version}));
@@ -295,7 +304,7 @@
     }, 8);
   }
 
-  const gameKey = e => room && !room.host && (e.code in KEYS || e.code in STICK);
+  const gameKey = e => room && !room.host && !e.target.matches?.('input') && (e.code in KEYS || e.code in STICK);
   addEventListener('keydown', e => { if (gameKey(e) && !e.ctrlKey && !e.altKey) { e.preventDefault(); held.add(e.code); } });
   addEventListener('keyup', e => { if (gameKey(e)) e.preventDefault(); held.delete(e.code); });
   addEventListener('blur', () => held.clear());

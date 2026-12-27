@@ -117,6 +117,8 @@ input[type=search]{font:inherit;color:inherit;background:var(--card);border:1px 
     <button data-view="online">⚡ 1v1 en ligne</button>
     <button data-view="pads">🎮 Manettes</button>
     <button data-view="gfx">🖥 Graphismes</button>
+    <button data-view="cup">🏆 Tournoi</button>
+    <button data-view="tools">🧰 Outils</button>
     <button data-view="profile">👤 Profil</button>
     <button data-view="admin">🔒 Admin</button>
   </div>
@@ -132,6 +134,8 @@ input[type=search]{font:inherit;color:inherit;background:var(--card);border:1px 
   </section>
   <section id="pads" class="mods" hidden></section>
   <section id="gfx" class="mods" hidden></section>
+  <section id="cup" hidden></section>
+  <section id="tools" class="mods" hidden></section>
   <section id="profile" class="mods" hidden></section>
   <section id="admin" class="mods" hidden></section>
   <section id="online" hidden>
@@ -162,6 +166,7 @@ input[type=search]{font:inherit;color:inherit;background:var(--card);border:1px 
         <button id="oQuit">Quitter la partie</button>
       </div>
       <video id="oVideo" autoplay playsinline hidden></video>
+      <div id="oChat" hidden></div>
       <p class="note" id="oKeys" hidden>Manette (recommandée) ou clavier : ZQSD / WASD = stick · flèches = croix · J = bas · K = droite · U = gauche · I = haut · O / P = gâchettes L / R · N / M = ZL / ZR · Entrée = + · Retour = −</p>
     </div>
   </section>
@@ -186,6 +191,7 @@ input[type=search]{font:inherit;color:inherit;background:var(--card);border:1px 
 <dialog id="dSet">
   <h3>Réglages</h3>
   <div id="introSettings"></div>
+  <div id="ambianceSettings"></div>
   <div id="settings"></div>
   <form method="dialog" class="end"><button>Fermer</button></form>
 </dialog>
@@ -298,7 +304,7 @@ document.addEventListener('click', e => {
   else if (d.reload !== undefined) loadShop(true);
   else if (d.gb) installBanana({id: +d.gb}, d.title);
   else if (d.mod) openMod(d.mod, d.title);
-  else if (d.get) { if (/gamebanana\.com\/mods\/\d+/.test(d.get)) installBanana({url: d.get}, d.title); else install(d.get, d.title); }
+  else if (d.get) { if (/gamebanana\.com\/mods\/\d+/.test(d.get)) installBanana({url: d.get}, d.title); else install(d.get, d.title, +d.source || 0); }
   else if (d.url) { $('#dMod').close(); act('open', {url: d.url}); }
   else if (d.install) { toast('Installation de ' + d.install + '… (patiente pour les gros fichiers)'); act('install', {file: d.install, game}); }
   else if (d.pick) act('pick', {what: d.pick, game: d.gameKey || game});
@@ -408,20 +414,21 @@ function renderShop() {
   if (html !== renderShop.last) $('#shopList').innerHTML = renderShop.last = html;
 }
 
-const install = (url, title) => { $('#dMod').close(); act('get-mod', {game, url, title}); };
+const install = (url, title, id = 0) => { $('#dMod').close(); act('get-mod', {game, url, title, id}); };
 function choose(title, content) {
   $('#detail').innerHTML = `<h3>${esc(title)}</h3>${content}`;
   if (!$('#dMod').open) $('#dMod').showModal();
 }
-const fileButtons = (files, title) => files.map(f => `<button data-get="${esc(f.url)}" data-title="${esc(title)}">⬇ ${esc(f.name)} <small>(${Math.max(1, Math.round(f.size / 1048576))} Mo)</small></button>`).join('');
+const fileButtons = (files, title, id) => files.map(f => `<button data-source="${id}" data-get="${esc(f.url)}" data-title="${esc(title)}">⬇ ${esc(f.name)} <small>(${Math.max(1, Math.round(f.size / 1048576))} Mo)</small></button>`).join('');
 
 // Un seul fichier : installé tout de suite. Plusieurs : on laisse choisir.
 async function installBanana(query, title) {
   let r;
   try { r = await post('files', query); } catch { r = {error: 'Xenkiz ne répond plus.'}; }
   if (r.error) return toast(r.error, true);
-  if (r.files.length === 1) return install(r.files[0].url, title);
-  choose(title, '<p>Plusieurs fichiers : choisis lequel installer (le plus récent est en premier).</p>' + fileButtons(r.files, title));
+  const id = query.id || +(query.url.match(/mods\/(\d+)/) || [])[1] || 0;
+  if (r.files.length === 1) return install(r.files[0].url, title, id);
+  choose(title, '<p>Plusieurs fichiers : choisis lequel installer (le plus récent est en premier).</p>' + fileButtons(r.files, title, id));
 }
 
 async function openMod(slug, title) {
@@ -478,6 +485,7 @@ call('state');
 <script src="/auth.js"></script>
 <script src="/profile.js"></script>
 <script src="/maj.js"></script>
+<script src="/plus.js"></script>
 <script src="/intro.js"></script>
 </body>
 </html>

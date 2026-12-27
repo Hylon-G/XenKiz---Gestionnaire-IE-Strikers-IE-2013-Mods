@@ -10,6 +10,7 @@
 
   // Tonnerre fabriqué par le navigateur : un craquement puis un grondement.
   function thunder() {
+    if (st.ambiance?.thunder === false) return;
     try {
       const ctx = new AudioContext(), len = 2.2, buf = ctx.createBuffer(1, ctx.sampleRate * len, ctx.sampleRate), d = buf.getChannelData(0);
       let low = 0;
@@ -38,6 +39,7 @@
         Dernière partie : ${me.last ? esc(me.last) + ' · ' + titles[me.game] : 'aucune'}</p></div></div>
         <label class="opt"><span>Changer d’avatar</span><input type="file" id="avatar" accept="image/*"></label></article>
       <article class="mod on"><h4>1v1 : ${me.wins} victoire${me.wins > 1 ? 's' : ''} · ${me.losses} défaite${me.losses > 1 ? 's' : ''}</h4>
+        <label class="opt"><span>Adversaire</span><input id="opp" maxlength="20" placeholder="facultatif"></label>
         <p>${result('⚡ J’ai gagné', 'win')} ${result('J’ai perdu', 'loss')}</p>
         <p>${result('Retirer une victoire', 'undo-win')} ${result('Retirer une défaite', 'undo-loss')}</p></article>
       <article class="mod on" style="grid-column:1/-1"><h4>🏆 Classement du PC (temps de jeu)</h4>
@@ -52,7 +54,7 @@
 
   box.addEventListener('click', e => {
     const what = e.target.closest('[data-result]')?.dataset.result;
-    if (what) act('result', {what});
+    if (what) act('result', {what, opponent: q('#opp')?.value || ''});
   });
   box.addEventListener('submit', async e => {
     e.preventDefault();

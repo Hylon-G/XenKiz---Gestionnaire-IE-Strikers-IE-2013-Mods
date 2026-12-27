@@ -346,8 +346,14 @@ func unpack(home, kind, archive, out string) error {
 	return extract(tool, archive, out)
 }
 
+// origin : fiche GameBanana du mod, et ancien mod à remplacer lors d'une mise à jour.
+type origin struct {
+	banana  int
+	replace string
+}
+
 // startModInstall télécharge puis installe en arrière-plan.
-func (s *server) startModInstall(game, address, title, sum string) error {
+func (s *server) startModInstall(game, address, title, sum string, from ...origin) error {
 	if s.m.Games[game] == nil {
 		return errors.New("jeu inconnu")
 	}
@@ -373,6 +379,9 @@ func (s *server) startModInstall(game, address, title, sum string) error {
 				var mod *Mod
 				var warn string
 				mod, warn, err = s.m.Import(file, game)
+				if err == nil && len(from) > 0 {
+					err = s.m.track(mod, from[0])
+				}
 				s.mu.Unlock()
 				if err == nil {
 					st.Step = "« " + mod.Name + " » installé et activé. " + warn
@@ -403,4 +412,17 @@ var gbLink = func(address string) int {
 		fmt.Sscan(m[1], &id)
 	}
 	return id
+}
+
+// track mémorise l'origine du mod et désactive la version qu'il remplace.
+func (m *Manager) track(mod *Mod, from origin) error {
+	if from.banana > 0 {
+		mod.Banana, mod.FileDate = from.banana, time.Now().Unix()
+	}
+	if old, err := m.Find(from.replace); err == nil && old != mod && old.Enabled {
+		if err := m.Toggle(old.Name); err != nil {
+			return err
+		}
+	}
+	return m.Save()
 }

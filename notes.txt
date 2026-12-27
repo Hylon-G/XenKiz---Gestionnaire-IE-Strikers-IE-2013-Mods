@@ -1,4 +1,15 @@
 #XENKIZ-NOTES
+## 2.3
+- Sauvegarde de secours avant chaque partie avec mods, restaurable en un clic
+- Détecteur de conflits entre les mods activés
+- Signalement des nouvelles versions des mods de la boutique
+- Bouton « Ça ne marche pas » qui vérifie ton installation
+- Mode tournoi avec tableau à éclairs
+- Chat et réactions pendant le 1v1 en ligne
+- Historique des matchs et séries de victoires
+- Succès à débloquer
+- Carte de joueur à partager
+- Choix de l'ambiance : éclairs, tonnerre, mode calme
 ## 2.2
 - Nouveau bouton « Mise à jour » toujours visible en haut de Xenkiz
 - Écran de mise à jour inédit avec éclairs noirs et jaunes
