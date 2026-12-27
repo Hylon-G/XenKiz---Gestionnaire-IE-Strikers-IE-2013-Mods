@@ -29,6 +29,24 @@ type manifest struct {
 	File    string `json:"file"`
 	SHA256  string `json:"sha256"`
 	Sig     string `json:"signature"`
+	// Affichage seulement, non couvert par la signature.
+	Notes []string `json:"notes,omitempty"`
+}
+
+// report suit l'avancement ; total vaut 0 quand la taille est inconnue.
+type report func(step string, done, total int64)
+
+type progressReader struct {
+	r           io.Reader
+	done, total int64
+	on          report
+}
+
+func (c *progressReader) Read(p []byte) (int, error) {
+	n, err := c.r.Read(p)
+	c.done += int64(n)
+	c.on("download", c.done, c.total)
+	return n, err
 }
 
 var updateClient = &http.Client{
@@ -41,7 +59,7 @@ var updateClient = &http.Client{
 	},
 }
 
-func fetchUpdate(link string, limit int64) ([]byte, error) {
+func fetchUpdate(link string, limit int64, on ...report) ([]byte, error) {
 	if !strings.HasPrefix(link, "https://") {
 		return nil, errors.New("l'adresse doit commencer par https://")
 	}
@@ -53,7 +71,11 @@ func fetchUpdate(link string, limit int64) ([]byte, error) {
 	if res.StatusCode != 200 {
 		return nil, fmt.Errorf("serveur de mise à jour : erreur %d", res.StatusCode)
 	}
-	b, err := io.ReadAll(io.LimitReader(res.Body, limit+1))
+	var body io.Reader = res.Body
+	if len(on) > 0 {
+		body = &progressReader{r: body, total: max(res.ContentLength, 0), on: on[0]}
+	}
+	b, err := io.ReadAll(io.LimitReader(body, limit+1))
 	if err == nil && int64(len(b)) > limit {
 		err = errors.New("fichier trop gros")
 	}
@@ -89,7 +111,12 @@ func checkUpdate(link string) (*manifest, error) {
 }
 
 // applyUpdate télécharge, vérifie puis remplace le programme.
-func applyUpdate(link, exe string) (string, error) {
+func applyUpdate(link, exe string, on ...report) (string, error) {
+	step := report(func(string, int64, int64) {})
+	if len(on) > 0 {
+		step = on[0]
+	}
+	step("check", 0, 0)
 	m, err := checkUpdate(link)
 	if err != nil {
 		return "", err
@@ -105,13 +132,16 @@ func applyUpdate(link, exe string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	data, err := fetchUpdate(file.String(), 100<<20)
+	step("download", 0, 0)
+	data, err := fetchUpdate(file.String(), 100<<20, step)
 	if err != nil {
 		return "", err
 	}
+	step("verify", 0, 0)
 	if sum := sha256.Sum256(data); hex.EncodeToString(sum[:]) != m.SHA256 {
 		return "", errors.New("fichier abîmé : mise à jour refusée")
 	}
+	step("install", 0, 0)
 	if err := os.WriteFile(exe+".new", data, 0o755); err != nil {
 		return "", err
 	}
@@ -124,5 +154,5 @@ func applyUpdate(link, exe string) (string, error) {
 		os.Rename(exe+".old", exe)
 		return "", err
 	}
-	return "Version " + m.Version + " installée. Ferme Xenkiz, attends 10 secondes, puis relance-le.", nil
+	return "Version " + m.Version + " installée. Relance Xenkiz pour l'utiliser.", nil
 }

@@ -9,6 +9,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -52,7 +53,18 @@ func TestUpdate(t *testing.T) {
 	}
 	man.Version = "9.0"
 	sign()
-	if _, err := applyUpdate(srv.URL+"/update.json", exe); err != nil || read() != string(data) {
+	var steps []string
+	var got int64
+	on := func(step string, done, total int64) {
+		if len(steps) == 0 || steps[len(steps)-1] != step {
+			steps = append(steps, step)
+		}
+		got = max(got, done)
+	}
+	if _, err := applyUpdate(srv.URL+"/update.json", exe, on); err != nil || read() != string(data) {
 		t.Fatal(err)
+	}
+	if strings.Join(steps, " ") != "check download verify install" || got != int64(len(data)) {
+		t.Fatal("avancement faux", steps, got)
 	}
 }

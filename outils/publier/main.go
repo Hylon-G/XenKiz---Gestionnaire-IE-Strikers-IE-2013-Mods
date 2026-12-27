@@ -36,8 +36,27 @@ func publish(exe, keyFile string) (string, error) {
 	sum := sha256.Sum256(data)
 	version, hash := string(v[1]), hex.EncodeToString(sum[:])
 	sig := ed25519.Sign(ed25519.NewKeyFromSeed(raw), []byte(version+"\n"+hash))
-	out, _ := json.MarshalIndent(map[string]string{"version": version, "file": "Xenkiz.exe", "sha256": hash, "signature": hex.EncodeToString(sig)}, "", "  ")
+	out, _ := json.MarshalIndent(map[string]any{"version": version, "file": "Xenkiz.exe", "sha256": hash, "signature": hex.EncodeToString(sig), "notes": notes(data, version)}, "", "  ")
 	return version, os.WriteFile(filepath.Join(filepath.Dir(exe), "update.json"), out, 0o644)
+}
+
+// notes relit les nouveautés de la version, embarquées dans Xenkiz.exe.
+func notes(data []byte, version string) []string {
+	block := regexp.MustCompile(`(?s)#XENKIZ-NOTES\r?\n(.*?)#XENKIZ-FIN`).FindSubmatch(data)
+	out := []string{}
+	if block == nil {
+		return out
+	}
+	current := false
+	for _, l := range strings.Split(string(block[1]), "\n") {
+		l = strings.TrimSpace(l)
+		if v, ok := strings.CutPrefix(l, "## "); ok {
+			current = v == version
+		} else if item, ok := strings.CutPrefix(l, "- "); ok && current {
+			out = append(out, item)
+		}
+	}
+	return out
 }
 
 func main() {

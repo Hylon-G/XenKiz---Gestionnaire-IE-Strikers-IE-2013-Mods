@@ -41,6 +41,9 @@ var authJS []byte
 //go:embed profile.js
 var profileJS []byte
 
+//go:embed maj.js
+var majJS []byte
+
 // Service public de mise en relation (PeerJS) et serveur STUN pour le 1v1 en ligne.
 var (
 	signalURL = "wss://0.peerjs.com/peerjs"
@@ -50,7 +53,10 @@ var (
 type server struct {
 	mu      sync.Mutex
 	upd     sync.Mutex // une seule mise à jour à la fois
+	prog    atomic.Pointer[updateProgress]
+	ready   atomic.Bool // mise à jour installée, en attente du redémarrage
 	m       *Manager
+	home    string
 	token   string
 	host    string
 	clients atomic.Int32
@@ -160,6 +166,11 @@ func (s *server) handler() http.Handler {
 		w.Header().Set("Cache-Control", "no-store")
 		w.Write(authJS)
 	})
+	mux.HandleFunc("GET /maj.js", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/javascript; charset=utf-8")
+		w.Header().Set("Cache-Control", "no-store")
+		w.Write(majJS)
+	})
 	mux.HandleFunc("GET /profile.js", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/javascript; charset=utf-8")
 		w.Header().Set("Cache-Control", "no-store")
@@ -243,6 +254,17 @@ func (s *server) action(w http.ResponseWriter, r *http.Request) {
 	switch action {
 	case "update-check", "update-apply":
 		s.update(w, action == "update-apply")
+		return
+	case "update-progress": // lu pendant le téléchargement
+		p := s.prog.Load()
+		if p == nil {
+			p = &updateProgress{}
+		}
+		w.Header().Set("Content-Type", "application/json")
+		json.NewEncoder(w).Encode(p)
+		return
+	case "update-restart":
+		s.restart(w)
 		return
 	case "page": // boutique : peut durer, donc sans bloquer le reste
 		s.page(w, q)
@@ -490,18 +512,24 @@ func (s *server) updateLink() string {
 	return updateURL
 }
 
+type updateProgress struct {
+	Step  string `json:"step"`
+	Done  int64  `json:"done"`
+	Total int64  `json:"total"`
+}
+
 // update tourne sans bloquer le reste pendant le téléchargement.
 func (s *server) update(w http.ResponseWriter, apply bool) {
 	s.mu.Lock()
 	link := s.updateLink()
 	s.mu.Unlock()
 	if !apply {
-		out := map[string]any{}
+		out := map[string]any{"current": appVersion, "configured": link != "", "ready": s.ready.Load(), "changelog": changelog()}
 		if link != "" {
 			if m, err := checkUpdate(link); err != nil {
 				out["error"] = err.Error()
 			} else if m != nil {
-				out["version"] = m.Version
+				out["version"], out["notes"] = m.Version, m.Notes
 			}
 		}
 		w.Header().Set("Content-Type", "application/json")
@@ -513,13 +541,55 @@ func (s *server) update(w http.ResponseWriter, apply bool) {
 		var exe string
 		if exe, err = os.Executable(); err == nil {
 			s.upd.Lock()
-			msg, err = applyUpdate(link, exe)
+			// Une seconde installation écraserait la sauvegarde du programme en cours.
+			if s.ready.Load() {
+				msg = "Mise à jour déjà installée. Relance Xenkiz."
+			} else {
+				installed := false
+				msg, err = applyUpdate(link, exe, func(step string, done, total int64) {
+					installed = installed || step == "install"
+					s.prog.Store(&updateProgress{step, done, total})
+				})
+				s.ready.Store(installed && err == nil)
+			}
 			s.upd.Unlock()
 		}
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.reply(w, msg, err)
+}
+
+// restart ferme ce Xenkiz et lance le programme fraîchement installé.
+func (s *server) restart(w http.ResponseWriter) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	var err error
+	switch {
+	case !s.ready.Load():
+		err = errors.New("aucune mise à jour installée")
+	case s.playing || s.running || s.status().Busy || s.job().Busy:
+		err = errors.New("termine d'abord la partie ou l'installation en cours")
+	default:
+		err = relaunch(s.home)
+	}
+	s.reply(w, "", err)
+}
+
+// relaunch est remplacé pendant les tests.
+var relaunch = func(home string) error {
+	exe, err := os.Executable()
+	if err != nil {
+		return err
+	}
+	// Sans cela, le nouveau programme rouvrirait la fenêtre de l'ancien.
+	os.Remove(filepath.Join(home, "instance.txt"))
+	if err := exec.Command(exe).Start(); err != nil {
+		return err
+	}
+	// Laisse le temps à la réponse de partir.
+	time.AfterFunc(700*time.Millisecond, func() { os.Exit(0) })
+	return nil
 }
 
 // adminState ne détaille les codes qu'au propriétaire.
@@ -674,7 +744,7 @@ func run(home string) error {
 	}
 	b := make([]byte, 16)
 	rand.Read(b)
-	s := &server{m: m, token: hex.EncodeToString(b), host: l.Addr().String()}
+	s := &server{home: home, m: m, token: hex.EncodeToString(b), host: l.Addr().String()}
 	url := "http://" + s.host + "/?t=" + s.token
 	os.WriteFile(instance, []byte(url), 0o600)
 	s.seen.Store(time.Now().Add(90 * time.Second).UnixNano())

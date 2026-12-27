@@ -1,9 +1,9 @@
-// Profil, classement, victoires, mises à jour et tonnerre.
+// Profil, classement, victoires et tonnerre.
 'use strict';
 (() => {
   const q = s => document.querySelector(s);
   const box = q('#profile');
-  let drawn = '', wasOut = true, checked = false;
+  let drawn = '', wasOut = true;
   const titles = {s1: 'Strikers', s13: 'GO Strikers 2013'};
   const time = s => `${Math.floor(s / 3600)} h ${String(Math.floor(s / 60) % 60).padStart(2, '0')}`;
   const face = p => p.avatar ? `<img class="av" src="${esc(p.avatar)}" alt="">` : `<span class="av">${esc(p.name[0].toUpperCase())}</span>`;
@@ -27,20 +27,10 @@
     } catch {}
   }
 
-  async function update() {
-    try {
-      const r = await post('update-check');
-      q('#bUpdate').hidden = !r.version;
-      q('#bUpdate').textContent = `⬇ Mise à jour ${r.version}`;
-    } catch {}
-  }
-  q('#bUpdate').onclick = () => { toast('Téléchargement de la mise à jour…'); act('update-apply'); };
-
   window.renderProfile = () => {
-    if (!st.user) { wasOut = true; checked = false; q('#bUpdate').hidden = true; box.hidden = true; return; }
+    if (!st.user) { wasOut = true; box.hidden = true; return; }
     if (wasOut && drawnOnce) thunder();
     wasOut = false;
-    if (!checked) { checked = true; update(); }
     box.hidden = view !== 'profile';
     const me = st.players.find(p => p.name.toLowerCase() === st.user.toLowerCase()) || {name: st.user, seconds: 0, wins: 0, losses: 0};
     const result = (label, what) => `<button data-result="${what}">${label}</button>`;
@@ -67,7 +57,7 @@
   box.addEventListener('submit', async e => {
     e.preventDefault();
     await act('update-url', {url: q('#upURL').value.trim()});
-    update();
+    window.majCheck?.();
   });
   box.addEventListener('change', async e => {
     const file = e.target.id === 'avatar' && e.target.files[0];
