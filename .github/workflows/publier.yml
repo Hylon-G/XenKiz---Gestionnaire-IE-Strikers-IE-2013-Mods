@@ -1,0 +1,73 @@
+# Publie automatiquement Xenkiz.exe et update.json quand la version change.
+# Réglage unique : secret XENKIZ_CLE = contenu de xenkiz-cle-privee.txt.
+name: Publier Xenkiz
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency: publier
+
+jobs:
+  publier:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: false
+
+      - name: Version
+        id: v
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(sed -n 's/^const appVersion = "\(.*\)"/\1/p' prefs.go)
+          test -n "$version"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if gh release view "v$version" >/dev/null 2>&1; then
+            echo "La version $version est déjà publiée."
+          else
+            echo "publier=oui" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Tests
+        if: steps.v.outputs.publier
+        run: go test . ./outils/...
+
+      - name: Fabrication
+        if: steps.v.outputs.publier
+        run: |
+          mkdir sortie
+          GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -H=windowsgui" -o sortie/Xenkiz.exe .
+          GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -o sortie/XenkizPublier.exe ./outils/publier
+          go build -o publier ./outils/publier
+
+      - name: Signature (update.json)
+        if: steps.v.outputs.publier
+        env:
+          XENKIZ_CLE: ${{ secrets.XENKIZ_CLE }}
+        run: |
+          if [ -z "$XENKIZ_CLE" ]; then
+            echo "::error::Ajoute le secret XENKIZ_CLE dans Settings > Secrets and variables > Actions."
+            exit 1
+          fi
+          trap 'rm -f xenkiz-cle-privee.txt' EXIT
+          printf '%s' "$XENKIZ_CLE" > xenkiz-cle-privee.txt
+          ./publier sortie/Xenkiz.exe < /dev/null
+
+      - name: Publication
+        if: steps.v.outputs.publier
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.v.outputs.version }}
+        run: |
+          jq -r '.notes[] | "- " + .' sortie/update.json > notes.md
+          gh release create "v$VERSION" sortie/Xenkiz.exe sortie/update.json sortie/XenkizPublier.exe \
+            --target "$GITHUB_SHA" --title "Xenkiz $VERSION" --notes-file notes.md --latest
